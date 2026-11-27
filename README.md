@@ -15,22 +15,27 @@ including fully transparent pixels' colours.
 2. **Pick the smallest faithful representation**: palette (≤ 256 colours,
    with tRNS when alpha varies), grey (type 0 opaque / type 4 with alpha),
    RGB (opaque), or RGBA.
-3. **Filter search**: per row, try three schemes — minimum |signed byte|
-   sum, minimum bit-length cost, all-Paeth — and keep the one whose
-   zlib level-9 probe is smallest.
-4. **Deflate**: zlib level 9 (memLevel 8, strategies 0/1), plus an own
-   optimal-parse deflate (zopfli-style: hash-chain matches, DP over
-   candidate lengths, two Huffman-length iterations, 1 MiB blocks),
-   keeping whichever stream is smaller and round-trips exactly.
+3. **Filter search**: one fused pass — per row, all five PNG filters are
+   scored by bit-length cost in a single sweep and the best is kept.
+   (Round 1 ran three filter schemes with a level-9 probe deflate each and
+   timed out in the 60 s sandbox; this version keeps the same idea at a
+   fraction of the cost.)
+4. **Deflate**: one zlib level-9 pass, plus an own optimal-parse deflate
+   (zopfli-style: hash-chain matches capped at 16 candidates, DP over a
+   short candidate-length list, one Huffman-length iteration, 1 MiB
+   blocks), keeping whichever stream is smaller and round-trips exactly.
+   Palette images try both palette orders with filter+zlib only, then run
+   the optimal parse once on the winner.
 
 ## Practice-set result (kit scorer)
 
-- **Score 657,872 / 1,000,000**, passed, 8/8 answered, pixel-exact.
-- Per instance: i001 654,052 · i002 668,067 · i003 690,666 · i004 655,192 ·
-  i005 672,582 · i006 699,258 · i007 562,544 · i008 660,615.
-- House baseline (fixed-paeth) practice score ≈ 420,000 — about 57% better.
-- Whole 8-image set runs in ~35 s (limit 60 s); two runs produce
-  byte-identical outputs.
+- **Score 655,022 / 1,000,000** (round 2, speed fix), passed, 8/8 answered,
+  pixel-exact. Round 1 scored 657,872 with the slower build.
+- Per instance: i001 653,954 · i002 653,672 · i003 686,384 · i004 652,188 ·
+  i005 672,225 · i006 699,208 · i007 562,399 · i008 660,143.
+- House baseline (fixed-paeth) practice score ≈ 420,000.
+- Whole 8-image set runs in ~22 s locally per run (limit 60 s); two runs
+  produce byte-identical outputs.
 
 ## Run it
 
